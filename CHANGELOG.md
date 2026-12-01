@@ -5,6 +5,7 @@
 ### Features
 
 - **Sub-issues in frontmatter.** `gh-issues.subissues` lists child issues as `owner/repo#number`. Adding or removing entries attaches/detaches sub-issues on GitHub when pushed, and pulled issues list their sub-issues. Entries are clickable and open the issue in the browser.
+- **Inline details for GitHub issue references.** Full URLs, `owner/repo#N` and `#N` (same repository as the sync target) in task files show a compact hint after the reference, e.g. `#3 (☐ Issue Title)` or `#3 (✓ Issue Title)`; click it to open the issue in the browser. Hovering a reference shows status, assignees and last-modified time. Shorthand and simple references are also clickable links.
 
 ### Refactor
 

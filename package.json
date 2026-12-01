@@ -19,6 +19,11 @@
   ],
   "main": "./out/src/extension.js",
   "contributes": {
+    "configurationDefaults": {
+      "[task-md]": {
+        "editor.inlayHints.maximumLength": 0
+      }
+    },
     "languages": [
       {
         "id": "task-md",

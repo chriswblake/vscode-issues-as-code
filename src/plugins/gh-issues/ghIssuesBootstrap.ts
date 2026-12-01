@@ -2,7 +2,10 @@ import * as path from "path";
 import type * as vscodeType from "vscode";
 import type { SyncTarget, RepoInfo } from "../../configManager";
 import { GhIssuesPlugin } from "./ghIssuesPlugin";
-import { SubissueLinkProvider } from "./subissueLinkProvider";
+import { IssueReferenceLinkProvider } from "./issueReferenceLinkProvider";
+import { IssueLookup } from "./issueLookup";
+import { IssueReferenceInlayHintProvider } from "./issueReferenceInlayHintProvider";
+import { IssueReferenceHoverProvider } from "./issueReferenceHoverProvider";
 import { GitHubClient } from "./githubClient";
 import { FrontmatterCompletionProvider } from "./frontmatterCompletionProvider";
 import { registerPrimaryPlugin } from "../../pluginRegistry";
@@ -283,16 +286,38 @@ export const bootstrap: PluginBootstrap = {
     // Wire up rate limit monitoring for GitHub API calls
     GitHubClient.setRateLimitMonitor(providerContext.rateLimitMonitor);
 
-    // Make subissue references clickable (no authentication needed)
+    // Make issue references clickable (no authentication needed)
+    const linkProvider = new IssueReferenceLinkProvider();
+    const markdownSelector = [
+      { scheme: "file", language: "markdown" },
+      { scheme: "file", language: "task-md" },
+    ];
     providerContext.extensionContext.subscriptions.push(
       vscode().languages.registerDocumentLinkProvider(
-        [
-          { scheme: "file", language: "markdown" },
-          { scheme: "file", language: "task-md" },
-        ],
-        new SubissueLinkProvider(),
+        markdownSelector,
+        linkProvider,
       ),
     );
+
+    const updateLinkTargets = () => {
+      linkProvider.update(
+        providerContext
+          .getTargets()
+          .filter((t) => t.pluginId === "gh-issues")
+          .map((t) => {
+            const repository = (
+              t.pluginConfig?.["filters"] as Record<string, unknown> | undefined
+            )?.["repository"];
+            return {
+              filesDir: t.filesDir,
+              repository:
+                typeof repository === "string" ? repository : undefined,
+            };
+          }),
+      );
+    };
+    updateLinkTargets();
+    providerContext.onDidChangeTargets(updateLinkTargets);
 
     // Register frontmatter completion provider (labels, assignees, state)
     void GitHubClient.authenticate().then((client) => {
@@ -300,7 +325,18 @@ export const bootstrap: PluginBootstrap = {
         return;
       }
       const completionProvider = new FrontmatterCompletionProvider(client);
+      const issueLookup = new IssueLookup(client);
+      const inlayHintProvider = new IssueReferenceInlayHintProvider(issueLookup);
+      const hoverProvider = new IssueReferenceHoverProvider(issueLookup);
       const { extensionContext } = providerContext;
+
+      extensionContext.subscriptions.push(
+        vscode().languages.registerHoverProvider(markdownSelector, hoverProvider),
+        vscode().languages.registerInlayHintsProvider(
+          markdownSelector,
+          inlayHintProvider,
+        ),
+      );
 
       extensionContext.subscriptions.push(
         vscode().languages.registerCompletionItemProvider(
@@ -337,6 +373,8 @@ export const bootstrap: PluginBootstrap = {
             };
           });
         completionProvider.update(completionTargets);
+        inlayHintProvider.update(completionTargets);
+        hoverProvider.update(completionTargets);
       };
 
       updateTargets();

@@ -6,7 +6,7 @@ import type { RemoteIssueInfo, SyncStateEntry } from "../../syncStateStore";
 import {
   diffSubissues,
   normalizeSubissues,
-} from "./subissueReferences";
+} from "./issueReferences";
 import type {
   PrimarySyncPlugin,
   PullItem,
