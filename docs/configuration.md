@@ -42,7 +42,7 @@ Use the `filters` property to define what issues are synchronized locally.
 | `state`      | `string`             | Issue state: `open` or `closed`.                                                          |
 | `assignee`   | `string`             | Filter by assignee login.                                                                 |
 | `author`     | `string`             | Filter by author login.                                                                   |
-| `label`      | `string \| string[]` | Filter by one or more labels.                                                             |
+| `labels`     | `string \| string[]` | Filter by one or more labels. Requires all.                                               |
 | `created_at` | `string`             | Filter by creation date. Supports `{today-Nd}` tokens, e.g. `>{today-10d}`.               |
 
 ## Example: Multi-Repository Setup

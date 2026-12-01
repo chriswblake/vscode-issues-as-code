@@ -128,7 +128,7 @@ suite("ghIssuesPlugin – buildSearchQuery", () => {
   test("builds query with multiple labels", () => {
     const result = buildGhIssuesQuery({
       repository: "owner/repo",
-      label: ["bug", "help wanted"],
+      labels: ["bug", "help wanted"],
     });
     assert.ok(result.includes("label:bug"));
     assert.ok(result.includes("label:help wanted"));

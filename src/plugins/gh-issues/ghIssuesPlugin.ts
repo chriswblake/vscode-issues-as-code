@@ -37,7 +37,7 @@ export interface GhIssuesFilters {
   state?: string;
   assignee?: string;
   author?: string;
-  label?: string | string[];
+  labels?: string | string[];
   created_at?: string;
   [key: string]: unknown;
 }
@@ -73,10 +73,10 @@ export function buildSearchQuery(filters: GhIssuesFilters): string {
     parts.push(`state:${filters.state}`);
   }
 
-  if (filters.label) {
-    const labels = Array.isArray(filters.label)
-      ? filters.label
-      : [filters.label];
+  if (filters.labels) {
+    const labels = Array.isArray(filters.labels)
+      ? filters.labels
+      : [filters.labels];
     for (const label of labels) {
       parts.push(`label:${label}`);
     }
@@ -155,10 +155,10 @@ export function matchesFilter(
     return false;
   }
 
-  if (filters.label) {
-    const labels = Array.isArray(filters.label)
-      ? filters.label
-      : [filters.label];
+  if (filters.labels) {
+    const labels = Array.isArray(filters.labels)
+      ? filters.labels
+      : [filters.labels];
     if (!labels.every((l) => (ghIssues.labels ?? []).includes(l))) {
       return false;
     }

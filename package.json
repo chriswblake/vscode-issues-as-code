@@ -110,7 +110,7 @@
                         "type": "string",
                         "description": "Filter by author login."
                       },
-                      "label": {
+                      "labels": {
                         "oneOf": [
                           {
                             "type": "string"

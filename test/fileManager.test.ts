@@ -118,22 +118,22 @@ suite("fileManager – matchesFilter", () => {
 
   test("label filter matches when label present", () => {
     const fm = makeFrontmatter({ labels: ["bug", "help wanted"] });
-    assert.strictEqual(matchesFilter(fm, makeFilters({ label: "bug" })), true);
+    assert.strictEqual(matchesFilter(fm, makeFilters({ labels: "bug" })), true);
   });
 
   test("label filter does not match when label absent", () => {
     const fm = makeFrontmatter({ labels: ["enhancement"] });
-    assert.strictEqual(matchesFilter(fm, makeFilters({ label: "bug" })), false);
+    assert.strictEqual(matchesFilter(fm, makeFilters({ labels: "bug" })), false);
   });
 
   test("label array filter: all labels must be present", () => {
     const fm = makeFrontmatter({ labels: ["bug", "help wanted"] });
     assert.strictEqual(
-      matchesFilter(fm, makeFilters({ label: ["bug", "help wanted"] })),
+      matchesFilter(fm, makeFilters({ labels: ["bug", "help wanted"] })),
       true,
     );
     assert.strictEqual(
-      matchesFilter(fm, makeFilters({ label: ["bug", "missing"] })),
+      matchesFilter(fm, makeFilters({ labels: ["bug", "missing"] })),
       false,
     );
   });
