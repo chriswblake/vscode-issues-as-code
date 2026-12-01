@@ -3,6 +3,10 @@ import * as path from "path";
 import type { IssueFrontmatter } from "../../fileManager";
 import type { GitHubClient, IssueData } from "./githubClient";
 import type { RemoteIssueInfo, SyncStateEntry } from "../../syncStateStore";
+import {
+  diffSubissues,
+  normalizeSubissues,
+} from "./subissueReferences";
 import type {
   PrimarySyncPlugin,
   PullItem,
@@ -20,6 +24,7 @@ interface GhIssuesFrontmatter {
   state?: string;
   labels?: string[];
   assignees?: string[];
+  subissues?: string[];
   repository?: string;
 }
 
@@ -225,6 +230,7 @@ function issueToPullItem(issue: IssueData, repository: string): PullItem {
       state: issue.state,
       labels: issue.labels,
       assignees: issue.assignees,
+      subissues: issue.subissues,
     },
     body: issue.body ?? "",
     remoteInfo: issueToRemoteInfo(issue, repository),
@@ -346,6 +352,16 @@ export class GhIssuesPlugin implements PrimarySyncPlugin {
         assignees: ghIssues.assignees,
       });
 
+      if (ghIssues.subissues) {
+        await this.syncSubissues(
+          owner,
+          repo,
+          issueNumber,
+          ghIssues.subissues,
+          repository,
+        );
+      }
+
       // Refresh from server
       const refreshed = await this.client.getIssue(owner, repo, issueNumber);
       const resultKey = `${repository}/${refreshed.number}`;
@@ -357,6 +373,7 @@ export class GhIssuesPlugin implements PrimarySyncPlugin {
           state: refreshed.state,
           labels: refreshed.labels,
           assignees: refreshed.assignees,
+          subissues: refreshed.subissues,
         },
         namingTokens: issueToNamingTokens(refreshed),
         body,
@@ -371,19 +388,63 @@ export class GhIssuesPlugin implements PrimarySyncPlugin {
         assignees: ghIssues.assignees ?? [],
       });
 
+      if (ghIssues.subissues) {
+        await this.syncSubissues(
+          owner,
+          repo,
+          created.number,
+          ghIssues.subissues,
+          repository,
+        );
+      }
+      const refreshed = await this.client.getIssue(owner, repo, created.number);
+
       const resultKey = `${repository}/${created.number}`;
       return {
-        remoteInfo: issueToRemoteInfo(created, repository),
+        remoteInfo: issueToRemoteInfo(refreshed, repository),
         remoteKey: resultKey,
         frontmatter: {
-          title: created.title,
-          state: created.state,
-          labels: created.labels,
-          assignees: created.assignees,
+          title: refreshed.title,
+          state: refreshed.state,
+          labels: refreshed.labels,
+          assignees: refreshed.assignees,
+          subissues: refreshed.subissues,
         },
-        namingTokens: issueToNamingTokens(created),
+        namingTokens: issueToNamingTokens(refreshed),
         body,
       };
+    }
+  }
+
+  /** Adds/removes sub-issues on the remote so they match the frontmatter list. */
+  private async syncSubissues(
+    owner: string, //
+    repo: string,
+    issueNumber: number,
+    desiredEntries: string[],
+    defaultRepository: string,
+  ): Promise<void> {
+    const desired = normalizeSubissues(desiredEntries, defaultRepository);
+    const current = normalizeSubissues(
+      await this.client.listSubIssues(owner, repo, issueNumber),
+    );
+    const { toAdd, toRemove } = diffSubissues(desired, current);
+
+    for (const reference of toRemove) {
+      const subIssueId = await this.client.getIssueId(
+        reference.owner,
+        reference.repo,
+        reference.number,
+      );
+      await this.client.removeSubIssue(owner, repo, issueNumber, subIssueId);
+    }
+    for (const reference of toAdd) {
+      const subIssueId = await this.client.getIssueId(
+        reference.owner,
+        reference.repo,
+        reference.number,
+      );
+      await this.client.addSubIssue(owner, repo, issueNumber, subIssueId);
     }
   }
 

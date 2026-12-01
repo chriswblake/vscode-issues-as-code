@@ -10,12 +10,14 @@ const GITHUB_API_VERSION = "2022-11-28";
 let sharedMonitor: RateLimitMonitor | null = null;
 
 export interface IssueData {
+  id: number;
   number: number;
   title: string;
   state: "open" | "closed";
   body: string | null;
   labels: string[];
   assignees: string[];
+  subissues: string[];
   updated_at: string;
   closed_at: string | null;
   node_id: string;
@@ -146,7 +148,7 @@ export class GitHubClient {
       });
   }
 
-  /** Gets a single issue by number using the REST API. */
+  /** Gets a single issue by number using the REST API, including its sub-issues. */
   async getIssue(
     owner: string,
     repo: string,
@@ -158,7 +160,26 @@ export class GitHubClient {
       issue_number: number,
     });
 
-    return mapIssue(data);
+    const issue = mapIssue(data);
+    const hasSubissues = (data.sub_issues_summary?.total ?? 0) > 0;
+    if (hasSubissues) {
+      issue.subissues = await this.listSubIssues(owner, repo, number);
+    }
+    return issue;
+  }
+
+  /** Gets the database id of an issue (needed to attach/detach sub-issues). */
+  async getIssueId(
+    owner: string,
+    repo: string,
+    number: number,
+  ): Promise<number> {
+    const { data } = await this.octokit.rest.issues.get({
+      owner,
+      repo,
+      issue_number: number,
+    });
+    return data.id;
   }
 
   /** Creates a new issue. */
@@ -202,6 +223,48 @@ export class GitHubClient {
     return mapIssue(data);
   }
 
+  /** Lists sub-issues of an issue as `owner/repo#number` references. */
+  async listSubIssues(
+    owner: string, //
+    repo: string,
+    number: number,
+  ): Promise<string[]> {
+    const subIssues = await this.octokit.paginate(
+      "GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues",
+      { owner, repo, issue_number: number, per_page: 100 },
+    );
+    return subIssues.map(
+      (sub: { number: number; repository_url: string }) =>
+        `${sub.repository_url.split("/").slice(-2).join("/")}#${sub.number}`,
+    );
+  }
+
+  /** Attaches an existing issue (by database id) as a sub-issue. */
+  async addSubIssue(
+    owner: string, //
+    repo: string,
+    number: number,
+    subIssueId: number,
+  ): Promise<void> {
+    await this.octokit.request(
+      "POST /repos/{owner}/{repo}/issues/{issue_number}/sub_issues",
+      { owner, repo, issue_number: number, sub_issue_id: subIssueId },
+    );
+  }
+
+  /** Detaches a sub-issue (by database id) from its parent. */
+  async removeSubIssue(
+    owner: string, //
+    repo: string,
+    number: number,
+    subIssueId: number,
+  ): Promise<void> {
+    await this.octokit.request(
+      "DELETE /repos/{owner}/{repo}/issues/{issue_number}/sub_issue",
+      { owner, repo, issue_number: number, sub_issue_id: subIssueId },
+    );
+  }
+
   /** Lists all label names for a repository. */
   async getLabels(owner: string, repo: string): Promise<string[]> {
     const labels = await this.octokit.paginate(
@@ -234,6 +297,7 @@ export class GitHubClient {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapIssue(data: any): IssueData {
   return {
+    id: data.id,
     number: data.number,
     title: data.title,
     state: data.state as "open" | "closed",
@@ -244,6 +308,7 @@ function mapIssue(data: any): IssueData {
     assignees: (data.assignees ?? []).map((a: { login?: string } | string) =>
       typeof a === "string" ? a : (a.login ?? ""),
     ),
+    subissues: [],
     updated_at: data.updated_at,
     closed_at: data.closed_at ?? null,
     node_id: data.node_id,

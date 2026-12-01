@@ -2,6 +2,7 @@ import * as path from "path";
 import type * as vscodeType from "vscode";
 import type { SyncTarget, RepoInfo } from "../../configManager";
 import { GhIssuesPlugin } from "./ghIssuesPlugin";
+import { SubissueLinkProvider } from "./subissueLinkProvider";
 import { GitHubClient } from "./githubClient";
 import { FrontmatterCompletionProvider } from "./frontmatterCompletionProvider";
 import { registerPrimaryPlugin } from "../../pluginRegistry";
@@ -281,6 +282,17 @@ export const bootstrap: PluginBootstrap = {
   registerProviders(providerContext: PluginProviderContext): void {
     // Wire up rate limit monitoring for GitHub API calls
     GitHubClient.setRateLimitMonitor(providerContext.rateLimitMonitor);
+
+    // Make subissue references clickable (no authentication needed)
+    providerContext.extensionContext.subscriptions.push(
+      vscode().languages.registerDocumentLinkProvider(
+        [
+          { scheme: "file", language: "markdown" },
+          { scheme: "file", language: "task-md" },
+        ],
+        new SubissueLinkProvider(),
+      ),
+    );
 
     // Register frontmatter completion provider (labels, assignees, state)
     void GitHubClient.authenticate().then((client) => {

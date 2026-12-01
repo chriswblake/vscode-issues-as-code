@@ -2,6 +2,10 @@
 
 ## Pending
 
+### Features
+
+- **Sub-issues in frontmatter.** `gh-issues.subissues` lists child issues as `owner/repo#number`. Adding or removing entries attaches/detaches sub-issues on GitHub when pushed, and pulled issues list their sub-issues. Entries are clickable and open the issue in the browser.
+
 ### Refactor
 
 - **Plugin architecture enforced.** Core program (`src/*.ts`) no longer references any plugin-specific logic. All plugin code is isolated in `src/plugins/` subfolders. Plugins register their own VS Code providers (completions, rate limit wiring) via the new `registerProviders()` bootstrap hook.
