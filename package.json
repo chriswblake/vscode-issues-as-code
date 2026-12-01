@@ -1,5 +1,9 @@
 {
   "name": "vscode-issues-as-code",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chriswblake/vscode-issues-as-code"
+  },
   "displayName": "Issues as Code",
   "description": "Synchronize GitHub issues to a local .issues/ folder",
   "version": "0.2.0",
