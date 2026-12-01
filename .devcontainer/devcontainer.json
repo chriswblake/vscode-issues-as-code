@@ -1,6 +1,13 @@
 {
   "name": "Issues as Code",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bullseye",
+  "image": "mcr.microsoft.com/devcontainers/base:jammy",
+
+  "features": {
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "22",
+      "npmVersion": "lts"
+    },
+  },
 
   "postCreateCommand": "bash .devcontainer/postCreate.sh",
 
